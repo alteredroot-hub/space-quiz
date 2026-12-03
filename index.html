@@ -284,7 +284,7 @@
       box-shadow: 0 4px 12px rgba(118, 87, 238, .08);
     }
 
-    .answer:focus-visible, .next-button:focus-visible, .restart-button:focus-visible, .motion-toggle:focus-visible {
+    .answer:focus-visible, .next-button:focus-visible, .restart-button:focus-visible, .motion-toggle:focus-visible, .clear-best-button:focus-visible {
       outline: 3px solid color-mix(in srgb, var(--purple), transparent 48%);
       outline-offset: 3px;
     }
@@ -425,6 +425,37 @@
     }
 
     .result-score small { color: var(--muted); font-size: 17px; font-weight: 650; letter-spacing: 0; }
+
+    .personal-best-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    .personal-best {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .clear-best-button {
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: var(--surface);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .clear-best-button:hover { border-color: var(--purple); color: var(--ink); }
 
     .result-bar {
       height: 9px;
@@ -583,6 +614,10 @@
         <h1 id="result-title">Stellar work!</h1>
         <p class="results-copy" id="result-copy"></p>
         <div class="result-score"><span id="final-score">0</span><small>/ 10 correct</small></div>
+        <div class="personal-best-row">
+          <p class="personal-best" id="personal-best" role="status"></p>
+          <button class="clear-best-button" id="clear-best" type="button">Clear personal best</button>
+        </div>
         <div class="result-bar" role="progressbar" aria-label="Final score" aria-valuemin="0" aria-valuemax="10">
           <span id="result-fill"></span>
         </div>
@@ -621,6 +656,8 @@
 
     const quiz = document.querySelector("#quiz");
     const results = document.querySelector("#results");
+    const personalBestDisplay = document.querySelector("#personal-best");
+    const clearBestButton = document.querySelector("#clear-best");
     const counter = document.querySelector("#counter");
     const scoreDisplay = document.querySelector("#score");
     const progress = document.querySelector("#progress");
@@ -633,6 +670,7 @@
     const motionToggle = document.querySelector("#motion-toggle");
     const motionState = document.querySelector("#motion-state");
     const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const personalBestKey = "orbit.spaceQuiz.personalBest";
     let hasMotionOverride = false;
     let current = 0;
     let score = 0;
@@ -714,10 +752,45 @@
       nextButton.focus();
     }
 
+    function updatePersonalBest() {
+      try {
+        const savedValue = window.localStorage.getItem(personalBestKey);
+        const parsedBest = savedValue !== null && /^\d+$/.test(savedValue)
+          ? Number(savedValue)
+          : null;
+        const previousBest = Number.isInteger(parsedBest) && parsedBest <= questions.length
+          ? parsedBest
+          : null;
+        const bestScore = previousBest === null ? score : Math.max(previousBest, score);
+
+        if (previousBest === null || score > previousBest) {
+          window.localStorage.setItem(personalBestKey, String(score));
+        }
+
+        personalBestDisplay.textContent = `Personal best: ${bestScore} / ${questions.length} correct`;
+        clearBestButton.hidden = false;
+      } catch {
+        personalBestDisplay.textContent = "Personal best storage is unavailable in this browser.";
+        clearBestButton.hidden = true;
+      }
+    }
+
+    function clearPersonalBest() {
+      try {
+        window.localStorage.removeItem(personalBestKey);
+        personalBestDisplay.textContent = "Personal best cleared.";
+        clearBestButton.hidden = true;
+        document.querySelector("#restart").focus();
+      } catch {
+        personalBestDisplay.textContent = "Personal best could not be cleared in this browser.";
+      }
+    }
+
     function showResults() {
       quiz.hidden = true;
       results.hidden = false;
       document.querySelector("#final-score").textContent = score;
+      updatePersonalBest();
       document.querySelector("#result-fill").style.setProperty("--score-ratio", `${score / questions.length}`);
       document.querySelector(".result-bar").setAttribute("aria-valuenow", score);
       let reaction, title, copy;
@@ -780,6 +853,8 @@
       renderQuestion();
       questionTitle.focus();
     });
+
+    clearBestButton.addEventListener("click", clearPersonalBest);
 
     document.addEventListener("keydown", event => {
       if (quiz.hidden || !results.hidden || answered) return;
