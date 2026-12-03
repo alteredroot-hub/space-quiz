@@ -521,7 +521,7 @@
         <div class="next-row">
           <button class="next-button" id="next" type="button" hidden>Next question <span aria-hidden="true">→</span></button>
         </div>
-        <p class="hint" id="hint">Choose the best answer to continue</p>
+        <p class="hint" id="hint">Choose an answer or press 1–4 to continue</p>
       </div>
     </section>
 
@@ -615,6 +615,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "answer";
+        button.setAttribute("aria-keyshortcuts", String(index + 1));
         button.innerHTML = `<span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${answer}</span>`;
         button.addEventListener("click", () => selectAnswer(index));
         answerList.append(button);
@@ -691,6 +692,17 @@
       quiz.hidden = false;
       renderQuestion();
       questionTitle.focus();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (quiz.hidden || !results.hidden || answered) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const selected = Number(event.key) - 1;
+      if (!Number.isInteger(selected) || selected < 0 || selected >= questions[current].answers.length) return;
+
+      event.preventDefault();
+      selectAnswer(selected);
     });
 
     renderQuestion();
