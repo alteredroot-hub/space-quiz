@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fc">
+  <title>Orbit — Space Quiz</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #f5f7fc;
+      --surface: #fff;
+      --surface-soft: #f7f8fc;
+      --ink: #17192b;
+      --muted: #777b91;
+      --line: #e8eaf2;
+      --purple: #7657ee;
+      --purple-soft: #f0edff;
+      --green: #159b68;
+      --green-soft: #e7f8f0;
+      --red: #df5362;
+      --red-soft: #fff0f1;
+      --hud-line: rgba(93, 104, 151, .08);
+      --hud-glow: rgba(118, 87, 238, .06);
+      --star-color: rgba(118, 87, 238, .28);
+      --shadow: 0 24px 70px rgba(34, 39, 79, .10), 0 3px 12px rgba(34, 39, 79, .04);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #11121c;
+        --surface: #1b1c29;
+        --surface-soft: #242534;
+        --ink: #f3f2fb;
+        --muted: #a4a5b8;
+        --line: #303144;
+        --purple: #a18bff;
+        --purple-soft: #30294b;
+        --green: #55d4a0;
+        --green-soft: #173a32;
+        --red: #ff8290;
+        --red-soft: #44272f;
+        --hud-line: rgba(183, 177, 235, .09);
+        --hud-glow: rgba(161, 139, 255, .09);
+        --star-color: rgba(223, 222, 255, .46);
+        --shadow: 0 24px 70px rgba(0, 0, 0, .28), 0 3px 12px rgba(0, 0, 0, .14);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px 36px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(128, 104, 255, .09), transparent 44%),
+        var(--page);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    body::before {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      background-image:
+        radial-gradient(2px 2px at 8% 17%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(1.8px 1.8px at 21% 73%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(2.2px 2.2px at 35% 31%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(1.8px 1.8px at 48% 84%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(2px 2px at 64% 12%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(1.8px 1.8px at 77% 57%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(2.2px 2.2px at 91% 28%, var(--star-color) 50%, transparent 60%),
+        radial-gradient(1.8px 1.8px at 94% 88%, var(--star-color) 50%, transparent 60%);
+      content: "";
+      pointer-events: none;
+    }
+
+    .app { position: relative; z-index: 1; width: min(100%, 560px); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 24px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -.035em;
+    }
+
+    .brand-mark {
+      width: 29px;
+      height: 29px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      color: #fff;
+      background: linear-gradient(145deg, #a18cff, #7050e8);
+      box-shadow: 0 4px 12px rgba(118, 87, 238, .28);
+      font-size: 16px;
+    }
+
+    .card {
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--line), transparent 18%);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .card-inner {
+      position: relative;
+      isolation: isolate;
+      padding: 29px 38px 32px;
+      background:
+        radial-gradient(ellipse at 98% 0%, var(--hud-glow), transparent 34%),
+        var(--surface);
+    }
+
+    .card-inner::before {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      right: 0;
+      width: 52%;
+      height: 190px;
+      background-image:
+        linear-gradient(var(--hud-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--hud-line) 1px, transparent 1px);
+      background-size: 22px 22px;
+      content: "";
+      mask-image: linear-gradient(135deg, transparent 8%, #000 100%);
+      pointer-events: none;
+    }
+
+    .mission-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .mission-label, .mission-status { display: inline-flex; align-items: center; gap: 8px; }
+
+    .mission-icon {
+      color: var(--purple);
+      font-size: 17px;
+      line-height: .7;
+    }
+
+    .mission-status { letter-spacing: .08em; }
+
+    .status-light {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft), 0 0 11px color-mix(in srgb, var(--green), transparent 35%);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 15px 0 11px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .counter {
+      color: var(--purple);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .035em;
+    }
+
+    .score {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .score span:first-child { font-size: 14px; }
+
+    .progress-track {
+      height: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background:
+        repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 1px), var(--line) calc(10% - 1px), var(--line) 10%),
+        var(--surface-soft);
+      margin-bottom: 30px;
+    }
+
+    .progress-fill {
+      width: 0;
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #a18cff, var(--purple));
+      box-shadow: 0 0 12px var(--hud-glow);
+      transition: width 420ms cubic-bezier(.2, .75, .25, 1);
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    #quiz .eyebrow::before {
+      margin-right: 7px;
+      color: var(--purple);
+      content: "▸";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(23px, 5vw, 29px);
+      font-weight: 760;
+      letter-spacing: -.045em;
+      line-height: 1.25;
+    }
+
+    .answers {
+      display: grid;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .answer {
+      width: 100%;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 10px 15px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      color: var(--ink);
+      background: var(--surface);
+      font: inherit;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    .answer:not(:disabled):hover {
+      transform: translateY(-1px);
+      border-color: var(--purple);
+      background: var(--purple-soft);
+      box-shadow: 0 4px 12px rgba(118, 87, 238, .08);
+    }
+
+    .answer:focus-visible, .next-button:focus-visible, .restart-button:focus-visible, .motion-toggle:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--purple), transparent 48%);
+      outline-offset: 3px;
+    }
+
+    .answer:disabled { cursor: default; }
+
+    .answer-letter {
+      width: 29px;
+      height: 29px;
+      flex: 0 0 29px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      transition: inherit;
+    }
+
+    .answer.correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+      animation: pop 320ms ease both;
+    }
+
+    .answer.correct .answer-letter { background: var(--green); color: #fff; }
+    .answer.wrong { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+    .answer.wrong .answer-letter { background: var(--red); color: #fff; }
+    .answer.reveal-correct { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+    .answer.reveal-correct .answer-letter { background: var(--green); color: #fff; }
+
+    .feedback {
+      min-height: 25px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .feedback.good { color: var(--green); }
+    .feedback.bad { color: var(--red); }
+
+    .next-row {
+      min-height: 48px;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 17px;
+    }
+
+    .next-button, .restart-button {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 19px;
+      border: 0;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, #896af4, #6e4de5);
+      box-shadow: 0 7px 17px rgba(118, 87, 238, .22);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    .next-button:hover, .restart-button:hover { transform: translateY(-1px); box-shadow: 0 9px 20px rgba(118, 87, 238, .3); }
+
+    .hint {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .page-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .page-footer .hint { margin: 0; text-align: left; }
+
+    .motion-toggle {
+      min-height: 36px;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      color: var(--muted);
+      background: var(--surface);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .motion-toggle:hover { border-color: var(--purple); color: var(--ink); }
+    .motion-toggle-state { color: var(--purple); font-weight: 750; }
+
+    .results { padding: 48px 38px 40px; text-align: center; }
+
+    .reaction {
+      width: 88px;
+      height: 88px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 21px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: var(--purple-soft);
+      font-size: 47px;
+      animation: float-in 520ms cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    .results h1 { font-size: 31px; }
+    .results-copy { margin: 10px 0 22px; color: var(--muted); }
+
+    .result-score {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      margin-bottom: 25px;
+      color: var(--purple);
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -.06em;
+      line-height: 1.1;
+    }
+
+    .result-score small { color: var(--muted); font-size: 17px; font-weight: 650; letter-spacing: 0; }
+
+    .result-bar {
+      height: 9px;
+      overflow: hidden;
+      margin-bottom: 26px;
+      border-radius: 99px;
+      background: var(--surface-soft);
+    }
+
+    .result-bar span {
+      height: 100%;
+      display: block;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #a18cff, #7050e8);
+      animation: fill-in 800ms 180ms ease both;
+      transform-origin: left;
+    }
+
+    .restart-button { width: 100%; }
+    [hidden] { display: none !important; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    @keyframes pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+    @keyframes float-in {
+      from { opacity: 0; transform: translateY(10px) scale(.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fill-in {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(var(--score-ratio)); }
+    }
+    @keyframes starfield-drift {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(0, -5px, 0); }
+    }
+
+    body[data-motion="full"]::before {
+      animation: starfield-drift 90s ease-in-out infinite alternate;
+    }
+
+    body[data-motion="reduced"] *,
+    body[data-motion="reduced"] *::before,
+    body[data-motion="reduced"] *::after {
+      scroll-behavior: auto !important;
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 26px 14px; }
+      .brand { margin-bottom: 17px; }
+      .card-inner { padding: 23px 22px 23px; }
+      .mission-header { font-size: 10px; }
+      .progress-track { margin-bottom: 25px; }
+      .results { padding: 37px 24px 30px; }
+      .page-footer { align-items: flex-start; }
+      .page-footer .hint { max-width: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="brand" aria-label="Orbit Space Quiz">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>orbit<span style="color:var(--purple)">.</span></span>
+    </div>
+
+    <section class="card" id="quiz" aria-label="Space exploration quiz">
+      <div class="card-inner">
+        <div class="mission-header">
+          <span class="mission-label"><span class="mission-icon" aria-hidden="true">⌖</span> Mission control</span>
+          <span class="mission-status"><span class="status-light" aria-hidden="true"></span> Systems online</span>
+        </div>
+        <div class="topline">
+          <span class="counter" id="counter">QUESTION 01 / 10</span>
+          <span class="score" aria-live="polite"><span aria-hidden="true">⭐</span><span id="score">0</span><span>pts</span></span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+          <div class="progress-fill" id="progress"></div>
+        </div>
+        <p class="eyebrow">A little trip through the cosmos</p>
+        <h1 id="question" tabindex="-1"></h1>
+        <div class="answers" id="answers"></div>
+        <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+        <div class="next-row">
+          <button class="next-button" id="next" type="button" hidden>Next question <span aria-hidden="true">→</span></button>
+        </div>
+        <p class="hint" id="hint">Choose the best answer to continue</p>
+      </div>
+    </section>
+
+    <section class="card" id="results" aria-label="Quiz results" hidden>
+      <div class="results">
+        <div class="reaction" id="reaction" aria-hidden="true">🚀</div>
+        <p class="eyebrow">Mission complete</p>
+        <h1 id="result-title">Stellar work!</h1>
+        <p class="results-copy" id="result-copy"></p>
+        <div class="result-score"><span id="final-score">0</span><small>/ 10 correct</small></div>
+        <div class="result-bar" role="progressbar" aria-label="Final score" aria-valuemin="0" aria-valuemax="10">
+          <span id="result-fill"></span>
+        </div>
+        <button class="restart-button" id="restart" type="button"><span aria-hidden="true">↻</span> Play again</button>
+      </div>
+    </section>
+
+    <div class="page-footer">
+      <p class="hint">Ten questions. One tiny step for your brain. <span aria-hidden="true">🌙</span></p>
+      <button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false" aria-label="Reduce motion">
+        <span aria-hidden="true">◌</span>
+        <span>Motion</span>
+        <span class="motion-toggle-state" id="motion-state">Full</span>
+      </button>
+    </div>
+  </main>
+
+  <script>
+    const questions = [
+      { question: "Which planet is known as the Red Planet?", answers: ["Venus", "Mars", "Jupiter", "Mercury"], correct: 1, fact: "Mars gets its rusty-red color from iron-rich dust." },
+      { question: "What is the name of the galaxy we call home?", answers: ["Andromeda", "Whirlpool Galaxy", "The Milky Way", "Sombrero Galaxy"], correct: 2, fact: "Our solar system lives in the Milky Way's Orion Arm." },
+      { question: "Which planet has the most prominent ring system?", answers: ["Neptune", "Saturn", "Uranus", "Jupiter"], correct: 1, fact: "Saturn's rings are made mostly of ice and rocky debris." },
+      { question: "What is the closest star to Earth?", answers: ["Proxima Centauri", "Sirius", "The Sun", "Alpha Centauri A"], correct: 2, fact: "The Sun is about 150 million kilometers from Earth." },
+      { question: "Which was the first human-made object to reach space?", answers: ["Sputnik 1", "V-2 rocket", "Explorer 1", "Apollo 11"], correct: 1, fact: "A V-2 rocket crossed the 100 km Kármán line in 1944." },
+      { question: "What is the largest planet in our solar system?", answers: ["Saturn", "Earth", "Neptune", "Jupiter"], correct: 3, fact: "Jupiter is so large that about 1,300 Earths could fit inside." },
+      { question: "What do astronauts wear outside their spacecraft?", answers: ["Pressure suit", "Flight suit", "Thermal poncho", "Oxygen vest"], correct: 0, fact: "A spacesuit is a miniature spacecraft, protecting its wearer from the vacuum." },
+      { question: "Which moon is famous for its thick, hazy atmosphere?", answers: ["Europa", "Titan", "Phobos", "Enceladus"], correct: 1, fact: "Titan, Saturn's largest moon, even has lakes of liquid methane." },
+      { question: "How long does light from the Sun take to reach Earth?", answers: ["About 8 minutes", "About 8 seconds", "About 1 hour", "About 1 day"], correct: 0, fact: "Sunlight travels 150 million km to us in roughly 8 minutes and 20 seconds." },
+      { question: "What is the name of NASA's most famous space telescope?", answers: ["Kepler", "Chandra", "Hubble", "Spitzer"], correct: 2, fact: "The Hubble Space Telescope has been exploring the universe since 1990." }
+    ];
+
+    const quiz = document.querySelector("#quiz");
+    const results = document.querySelector("#results");
+    const counter = document.querySelector("#counter");
+    const scoreDisplay = document.querySelector("#score");
+    const progress = document.querySelector("#progress");
+    const progressTrack = document.querySelector(".progress-track");
+    const questionTitle = document.querySelector("#question");
+    const answerList = document.querySelector("#answers");
+    const feedback = document.querySelector("#feedback");
+    const nextButton = document.querySelector("#next");
+    const hint = document.querySelector("#hint");
+    const motionToggle = document.querySelector("#motion-toggle");
+    const motionState = document.querySelector("#motion-state");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let hasMotionOverride = false;
+    let current = 0;
+    let score = 0;
+    let answered = false;
+
+    function setMotionPreference(reduced) {
+      document.body.dataset.motion = reduced ? "reduced" : "full";
+      motionToggle.setAttribute("aria-pressed", String(reduced));
+      motionState.textContent = reduced ? "Reduced" : "Full";
+    }
+
+    setMotionPreference(reducedMotionQuery.matches);
+    reducedMotionQuery.addEventListener("change", event => {
+      if (!hasMotionOverride) setMotionPreference(event.matches);
+    });
+    motionToggle.addEventListener("click", () => {
+      hasMotionOverride = true;
+      setMotionPreference(document.body.dataset.motion !== "reduced");
+    });
+
+    function renderQuestion() {
+      const item = questions[current];
+      answered = false;
+      counter.textContent = `QUESTION ${String(current + 1).padStart(2, "0")} / ${questions.length}`;
+      scoreDisplay.textContent = score;
+      questionTitle.textContent = item.question;
+      answerList.replaceChildren();
+      feedback.textContent = "";
+      feedback.className = "feedback";
+      hint.hidden = false;
+      nextButton.hidden = true;
+      progress.style.width = `${(current / questions.length) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", current);
+
+      item.answers.forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "answer";
+        button.innerHTML = `<span class="answer-letter">${String.fromCharCode(65 + index)}</span><span>${answer}</span>`;
+        button.addEventListener("click", () => selectAnswer(index));
+        answerList.append(button);
+      });
+    }
+
+    function selectAnswer(selected) {
+      if (answered) return;
+      answered = true;
+      const item = questions[current];
+      const buttons = [...answerList.children];
+      buttons.forEach(button => { button.disabled = true; });
+      hint.hidden = true;
+
+      if (selected === item.correct) {
+        score++;
+        buttons[selected].classList.add("correct");
+        feedback.textContent = `Correct! ${item.fact}`;
+        feedback.classList.add("good");
+      } else {
+        buttons[selected].classList.add("wrong");
+        buttons[item.correct].classList.add("reveal-correct");
+        buttons[selected].style.animation = "shake 360ms ease";
+        feedback.textContent = `Not quite — ${item.fact}`;
+        feedback.classList.add("bad");
+      }
+
+      scoreDisplay.textContent = score;
+      progress.style.width = `${((current + 1) / questions.length) * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", current + 1);
+      nextButton.innerHTML = current === questions.length - 1
+        ? 'See your results <span aria-hidden="true">→</span>'
+        : 'Next question <span aria-hidden="true">→</span>';
+      nextButton.hidden = false;
+      nextButton.focus();
+    }
+
+    function showResults() {
+      quiz.hidden = true;
+      results.hidden = false;
+      document.querySelector("#final-score").textContent = score;
+      document.querySelector("#result-fill").style.setProperty("--score-ratio", `${score / questions.length}`);
+      document.querySelector(".result-bar").setAttribute("aria-valuenow", score);
+      let reaction, title, copy;
+      if (score === 10) {
+        reaction = "🏆"; title = "Out of this world!"; copy = "A perfect mission. The cosmos is impressed.";
+      } else if (score >= 7) {
+        reaction = "🌟"; title = "Stellar work!"; copy = "You've got some serious space smarts.";
+      } else if (score >= 4) {
+        reaction = "🪐"; title = "Nice orbit!"; copy = "A solid trip around the solar system.";
+      } else {
+        reaction = "🌙"; title = "Keep exploring!"; copy = "Every great astronaut starts somewhere.";
+      }
+      document.querySelector("#reaction").textContent = reaction;
+      document.querySelector("#result-title").textContent = title;
+      document.querySelector("#result-copy").textContent = copy;
+      document.querySelector("#restart").focus();
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion();
+        questionTitle.focus();
+      } else {
+        showResults();
+      }
+    });
+
+    document.querySelector("#restart").addEventListener("click", () => {
+      current = 0;
+      score = 0;
+      results.hidden = true;
+      quiz.hidden = false;
+      renderQuestion();
+      questionTitle.focus();
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
